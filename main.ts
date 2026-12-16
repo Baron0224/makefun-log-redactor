@@ -18,8 +18,16 @@ for (const name of readdirSync(inDir)) {
 // keeping the string one-byte and skipping UTF-8 decode/encode.
 let s = readFileSync(inBase + id + '.in').toString('latin1');
 
+const KEYS = /(sk|pk|mfk)_[A-Za-z0-9_-]{12,}/g;
+const CARDS = /\b(?:\d{4}[- ]?){3}\d{4}\b/g;
+// Every pattern needs at least one of '_', '@' or a digit, so a log
+// with none of them (blank-line files, value-free logs) is already
+// sanitized: one scan replaces three passes.
+const ANY_TRIGGER = /[_@0-9]/;
+
+if (ANY_TRIGGER.test(s)) {
 // Pass 1: keys.
-s = s.replace(/(sk|pk|mfk)_[A-Za-z0-9_-]{12,}/g, '[KEY]');
+s = s.replace(KEYS, '[KEY]');
 
 // Pass 2: emails. The regex /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
 // is quadratic on long local-part runs (it retries the greedy run at every
@@ -75,7 +83,8 @@ for (let c = 0; c < 256; c++) {
 }
 
 // Pass 3: cards.
-s = s.replace(/\b(?:\d{4}[- ]?){3}\d{4}\b/g, '[CARD]');
+s = s.replace(CARDS, '[CARD]');
+}
 
 try { mkdirSync(outDir, { recursive: true }); } catch {}
 const outPath = outBase + id + '.out';
